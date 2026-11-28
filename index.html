@@ -162,7 +162,7 @@ const GTYPES=[
  {id:'desp',nm:'Despotism',tax:.93,prod:.98,mUp:1.06,adm:1.02,move:6,rec:14,disc:3,accTax:.28,rev:true}
 ];
 const GSTART={CA:0,AR:0,PT:0,GR:0,FR:0,EN:0,SC:0,HR:0,PL:0,LT:0,MU:0,HU:0,OT:0,VE:0,PA:0,NA:0,MI:0,DK:0,SW:0,MD:0,GH:0,CR:0,MM:0,AQ:0,TM:0,MG:0,MN:0,JP:0,KO:0,DV:0,AY:0,ML:0,DL:0,BA:0,VJ:0,SO:0,MO:0,HF:0,ET:0,KG:0,AZ:0,IN:0};
-function GOVn(n){const g=GTYPES[n.go||0]||GTYPES[0];return{id:g.id,nm:g.nm,tax:g.tax,prod:g.prod,mUp:g.mUp,adm:g.adm,move:g.move,rec:g.rec,disc:g.disc,accTax:g.accTax,rev:g.rev}}
+function GOVn(n){return{id:'neutral',nm:'Neutral',tax:1,prod:1,mUp:1,adm:1,move:8,rec:18,disc:0,accTax:.25,rev:false}}
 // AoC2-style ideologies (political identities that tint national stats; no reform loop yet).
 const IDEOS=[
  {id:'orth',nm:'Orthodox',tax:.98,prod:.98,mUp:.97,adm:.97,disc:.5},
@@ -171,7 +171,7 @@ const IDEOS=[
  {id:'merc',nm:'Mercantile',tax:1.02,prod:1.05,mUp:.95,adm:.98,disc:.3},
  {id:'mart',nm:'Militarist',tax:.97,prod:.97,mUp:1.03,adm:.95,disc:1.2}
 ];
-function IDEOn(n){const g=IDEOS[n.ide||0]||IDEOS[0];return{id:g.id,nm:g.nm,tax:g.tax,prod:g.prod,mUp:g.mUp,adm:g.adm,disc:g.disc}}
+function IDEOn(n){return{id:'neutral',nm:'Neutral',tax:1,prod:1,mUp:1,adm:1,disc:0}}
 // AoC2-style diseases / plagues.
 const DIS={
  blackdeath:{id:'blackdeath',nm:'Black Death',beg:960,end:1820,durMin:8,durExtra:24,outCh:.0175,outProvMin:1,outProvExtra:2,death:.00245,deathExtra:.03925,exp:.35,scoreP:.425,scoreE:.15,scoreD:.075},
@@ -576,7 +576,14 @@ void gmain(){
   col+=vec3(1.,.97,.9)*pow(max(dot(n,Hh),0.),80.)*.5*max(ocean,oob*.3);
   vec2 cu=vec2(lon*2.2+time*.012,lat*3.4);
   float cl=smoothstep(.54,.8,fbm(cu*1.6)*.7+fbm(cu*4.)*.3)*(1.-oob*.5);
+  float northIce=smoothstep(68.,82.,degrees(lat));
+  col=mix(col,vec3(.96,.98,1.)*(.75+.25*dif),northIce*.28);
   col=mix(col,vec3(.55+.5*dif),cl*.4);
+  if(hasBase>.5&&lat<-60.){
+   vec2 iuv=vec2((lon+3.14159265)/6.2831853,(90.-degrees(lat))/180.);
+   float ice=texture2D(baseT,clamp(iuv,vec2(0.),vec2(1.))).r;
+   col=mix(col,vec3(.97,.98,1.)*(.68+.32*dif),ice*.94);
+  }
   float fr=pow(1.-zc,2.6);
   col=mix(col,vec3(.35,.6,1.)*(.45+.65*dif),fr*.7);
   gcol=mix(gcol,col,smoothstep(1.004,.996,rho));
@@ -602,7 +609,14 @@ function glInit(){try{GL=gcv.getContext('webgl',{antialias:false,alpha:false})||
  gT.base=tex(3,1,1,GL.RGBA,new Uint8Array([200,210,230,255]),GL.LINEAR);
  gT.u={};for(const k of['res','uoff','mapSz','uzoom','time','sel','pxs','idT','dstT','palT','baseT','hasBase','fogT','glb','gcen','gR','gz','gl0'])gT.u[k]=GL.getUniformLocation(pg,k);
  GL.uniform1i(gT.u.idT,0);GL.uniform1i(gT.u.dstT,1);GL.uniform1i(gT.u.palT,2);GL.uniform1i(gT.u.baseT,3);GL.uniform1i(gT.u.fogT,4);GL.uniform2f(gT.u.mapSz,MW,MH);
- const baseImg=new Image();baseImg.onload=()=>{if(!GL)return;GL.activeTexture(GL.TEXTURE3);GL.bindTexture(GL.TEXTURE_2D,gT.base);GL.texImage2D(GL.TEXTURE_2D,0,GL.RGBA,GL.RGBA,GL.UNSIGNED_BYTE,baseImg);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MIN_FILTER,GL.LINEAR);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MAG_FILTER,GL.LINEAR);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_S,GL.CLAMP_TO_EDGE);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_T,GL.CLAMP_TO_EDGE);hasBase=1;try{paint()}catch(e){}};baseImg.src=BASEMAP}
+ const iceC=document.createElement('canvas');iceC.width=512;iceC.height=256;const ictx=iceC.getContext('2d');
+ ictx.fillStyle='#000';ictx.fillRect(0,0,512,256);
+ const pts=[[-180,-66],[-150,-68],[-120,-70],[-90,-68],[-75,-64],[-63,-61],[-50,-65],[-35,-68],[-15,-70],[5,-68],[25,-70],[55,-68],[85,-70],[115,-72],[145,-70],[170,-76],[180,-68]];
+ ictx.fillStyle='#fff';ictx.beginPath();
+ pts.forEach(([lon,lat],i)=>{const x=(lon+180)/360*512,y=(90-lat)/180*256;i?ictx.lineTo(x,y):ictx.moveTo(x,y)});
+ ictx.lineTo(512,256);ictx.lineTo(0,256);ictx.closePath();ictx.fill();
+ ictx.fillStyle='rgba(255,255,255,.75)';ictx.beginPath();ictx.moveTo(((-63+180)/360)*512,((90+61)/180)*256);ictx.lineTo(((-75+180)/360)*512,256);ictx.lineTo(((-50+180)/360)*512,256);ictx.closePath();ictx.fill();
+ GL.activeTexture(GL.TEXTURE3);GL.bindTexture(GL.TEXTURE_2D,gT.base);GL.texImage2D(GL.TEXTURE_2D,0,GL.RGBA,GL.RGBA,GL.UNSIGNED_BYTE,iceC);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MIN_FILTER,GL.LINEAR);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MAG_FILTER,GL.LINEAR);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_S,GL.CLAMP_TO_EDGE);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_T,GL.CLAMP_TO_EDGE);hasBase=1;try{paint()}catch(e){}}
 function palUpdate(){const d=new Uint8Array(4096*2*4),OI={};Object.keys(N).forEach((k,i)=>OI[k]=i+1);for(let i=0;i<P.length;i++){const c=cOf(i);d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=255;const q=P[i],j=(4096+i)*4;d[j]=q.o?OI[q.o]:0;d[j+1]=q.ow?OI[q.ow]:0;d[j+3]=255}
  GL.activeTexture(GL.TEXTURE2);GL.bindTexture(GL.TEXTURE_2D,gT.pal);GL.texSubImage2D(GL.TEXTURE_2D,0,0,0,4096,2,GL.RGBA,GL.UNSIGNED_BYTE,d)}
 function glDraw(now,dp){const u=gT.u;GL.viewport(0,0,gcv.width,gcv.height);GL.uniform2f(u.res,gcv.width,gcv.height);GL.uniform2f(u.uoff,ox*dp,oy*dp);GL.uniform1f(u.uzoom,z*dp);GL.uniform1f(u.glb,G.t);GL.uniform2f(u.gcen,W/2*dp,H/2*dp);GL.uniform1f(u.gR,G.R*dp);GL.uniform1f(u.gz,G.R*dp*Math.PI/180/SC);GL.uniform2f(u.gl0,GLON*Math.PI/180,GLAT*Math.PI/180);GL.uniform1f(u.time,now/1000);GL.uniform1f(u.sel,sel+1);GL.uniform1f(u.pxs,dp);GL.uniform1f(u.hasBase,hasBase);GL.uniform1i(u.fogT,4);GL.drawArrays(GL.TRIANGLE_STRIP,0,4)}
@@ -617,16 +631,24 @@ const u=new Uint32Array(im.data.buffer),n=P.length,B=new Uint32Array(n),L=new Ui
  pk=(c,f)=>((255<<24)|(Math.min(255,c[2]*f)<<16)|(Math.min(255,c[1]*f)<<8)|Math.min(255,c[0]*f))>>>0;
  for(let i=0;i<n;i++){const c=cOf(i),h=i==sel?1.4:1;B[i]=pk(c,h);L[i]=pk(c,.75*h);D[i]=pk(c,.38)}
  const S=((255<<24)|(150<<16)|(100<<8)|46)>>>0;
- for(let i=0,Z=MW*MH;i<Z;i++){const p=g[i];if(p<0){u[i]=S;continue}const r=g[i+1],d=g[i+MW];let c=B[p];
-  if(r>=0&&r!=p)c=ow[r]!=ow[p]?D[p]:L[p];if(d>=0&&d!=p&&(c==B[p]||ow[d]!=ow[p]))c=ow[d]!=ow[p]?D[p]:L[p];u[i]=c}
+ const H=new Float32Array(n);for(let i=0;i<n;i++)H[i]={Plains:.08,Forest:.32,Hills:.62,Mountains:.98,Desert:.06,Jungle:.38,Tundra:.22}[TRN[P[i].tn].n]||.25;
+ for(let i=0,Z=MW*MH;i<Z;i++){const p=g[i];if(p<0){u[i]=S;continue}const r=g[i+1],d=g[i+MW],l=i%MW>0?g[i-1]:-1,u=i>=MW?g[i-MW]:-1;let c=B[p];
+  if(r>=0&&r!=p)c=ow[r]!=ow[p]?D[p]:L[p];if(d>=0&&d!=p&&(c==B[p]||ow[d]!=ow[p]))c=ow[d]!=ow[p]?D[p]:L[p];
+  if(mm===0&&p>=0){const e0=H[p],eL=l>=0&&l!=p?H[l]:e0,eR=r>=0&&r!=p?H[r]:e0,eU=u>=0&&u!=p?H[u]:e0,eD=d>=0&&d!=p?H[d]:e0;
+   const dx=eR-eL,dy=eD-eU,slope=Math.hypot(dx,dy),aspect=Math.atan2(dy,dx),az=2.62,zen=.78;
+   const hs=Math.cos(zen)*Math.cos(Math.atan(slope*2.4))+Math.sin(zen)*Math.sin(Math.atan(slope*2.4))*Math.cos(az-aspect);
+   let f=Math.max(.48,Math.min(1.42,.72+hs*.58));
+   if((r>=0&&r!=p&&TRN[P[r].tn].n!=TRN[P[p].tn].n)||(d>=0&&d!=p&&TRN[P[d].tn].n!=TRN[P[p].tn].n))f*=.84;
+   const a=(c>>>24)&255,rr=(c>>>16)&255,gg=(c>>>8)&255,bb=c&255;u[i]=(a<<24)|(Math.min(255,rr*f)<<16)|(Math.min(255,gg*f)<<8)|Math.min(255,bb*f)}else u[i]=c}
+  if(p>=0&&(mm===0||mm===1)&&P[p].y>58){const wa=Math.min(.55,Math.max(0,(P[p].y-58)/18)*.45);const a2=(u[i]>>>24)&255,rr2=(u[i]>>>16)&255,gg2=(u[i]>>>8)&255,bb2=u[i]&255;u[i]=(a2<<24)|(Math.min(255,rr2+Math.round((255-rr2)*wa))<<16)|(Math.min(255,gg2+Math.round((255-gg2)*wa))<<8)|Math.min(255,bb2+Math.round((255-bb2)*wa))}
  octx.putImageData(im,0,0);LBL=Object.values(N).map(n=>{const l=P.filter(p=>p.o==n.id);if(!l.length)return null;let sx=0,sy=0,w=0;l.forEach(p=>{const q=p.d+.2;w+=q;sx+=p.x*q;sy+=p.y*q});const cx=sx/w,cy=sy/w,sd=Math.sqrt(l.reduce((t,p)=>t+(p.x-cx)**2,0)/l.length);return{n:n.nm,x:cx,y:cy,w:Math.max(3,sd*3.2)}}).filter(Boolean).sort((a,b)=>b.w-a.w);draw()}
 function boom(tp,p,col){FX.push({tp,x:p.x,y:p.y,t:performance.now(),col:col||'#fff'});loop()}
 function loop(){if(raf)return;let last=0;const f=()=>{raf=0;const now=performance.now();FX=FX.filter(e=>now-e.t<1400);if(now-last>28){draw();last=now}
  if(FX.length||now-selT<1800||ARM.some(a=>now-(a.t0||0)<800||(me&&a.o==me.id)))raf=requestAnimationFrame(f);else draw()};raf=requestAnimationFrame(f)}
 var G={t:0,R:100,zt:9},GLON=-4,GLAT=36;
 const D2R=Math.PI/180;
-function gZt(){if(!GL)return 0;const Rs=.42*Math.min(W,H);return Math.max(zm*1.8,Rs*1.15/(SC*57.2958))}
-function gx(){const zt=gZt(),Rs=.42*Math.min(W,H),Re=zt*SC*57.2958,k=Math.min(1,Math.max(0,Math.log(Math.max(z,zm)/zm)/Math.log(zt/zm))),R=Rs*Math.pow(Re/Rs,k),s=Math.min(1,Math.max(0,(k-.3)/.7));return{t:1-s*s*(3-2*s),R,zt}}
+function gZt(){if(!GL)return 0;const Rs=.48*Math.min(W,H);return Math.max(zm*1.8,Rs*1.15/(SC*57.2958))}
+function gx(){const zt=gZt(),Rs=.48*Math.min(W,H),Re=zt*SC*57.2958,k=Math.min(1,Math.max(0,Math.log(Math.max(z,zm)/zm)/Math.log(zt/zm))),R=Rs*Math.pow(Re/Rs,k),s=Math.min(1,Math.max(0,(k-.22)/.78));return{t:1-s*s*(3-2*s),R,zt}}
 function gpan(dx,dy){const g=gx();GLON-=dx*57.2958/(g.R*Math.max(.25,Math.cos(GLAT*D2R)));GLAT=Math.max(-75,Math.min(82,GLAT+dy*57.2958/g.R));GLON=((GLON+540)%360)-180}
 function unproj(x,y){const R=G.R,qx=(x-W/2)/R,qy=-(y-H/2)/R,r=Math.hypot(qx,qy);if(r>1)return null;const c=Math.asin(r),p0=GLAT*D2R,la=Math.asin(Math.max(-1,Math.min(1,r?Math.cos(c)*Math.sin(p0)+qy*Math.sin(c)*Math.cos(p0)/r:Math.sin(p0)))),lo=GLON*D2R+Math.atan2(qx*Math.sin(c),r*Math.cos(p0)*Math.cos(c)-qy*Math.sin(p0)*Math.sin(c));return[((lo/D2R+540)%360)-180,la/D2R]}
 function sc2(p){const fx=ox+(p.x+180)*SC*z,fy=oy+(80-p.y)*SC*z;if(G.t<.001)return[fx,fy];const l=(p.x-GLON)*D2R,f=p.y*D2R,p0=GLAT*D2R,cc=Math.sin(p0)*Math.sin(f)+Math.cos(p0)*Math.cos(f)*Math.cos(l);if(cc<.1)return[-1e5,-1e5];const gx_=W/2+G.R*Math.cos(f)*Math.sin(l),gy_=H/2-G.R*(Math.cos(p0)*Math.sin(f)-Math.sin(p0)*Math.cos(f)*Math.cos(l));return[fx+(gx_-fx)*G.t,fy+(gy_-fy)*G.t]}
@@ -694,7 +716,7 @@ UF={VE:1,PA:1,MI:.9,FR:.8,HU:.8,CA:.7,OT:.7,MM:.7,DK:.45,AR:.6,PT:.6,EN:.6,MG:.6
 const HOLY=(()=>{const f=(lo,la)=>{const v=g[Math.floor((80-la)*SC)*MW+Math.floor((lo+180)*SC)];if(v>=0)return v;let b=0,bd=1e9;for(const p of P){const d=Math.hypot(p.x-lo,p.y-la);if(d<bd){bd=d;b=p.id}}return b},m=f(39.83,21.42),d=f(39.61,24.47),j=f(35.23,31.78);if(d!=m){P[d].nm='Medina';if(!P[d].o){P[d].o='MM';P[d].c='MM'}}else P[m].nm='Mecca and Medina';P[j].nm='Jerusalem (Al-Quds)';return[...new Set([m,d,j])]})();
 const prot=id=>HOLY.some(i=>P[i].o==id);
 const crossLoss=(n,V,A)=>{const Tt=TRN[V.tn]||TRN[0],sup=supplyMap(A)[V.id]||0,f=(.012+.5*Tt.att*(1-sup))*(1+Math.min(1,n/16)*.6);let l=Math.floor(n*f*20+Math.random())/20,amb=0;if(Tt.def>=1.2&&Math.random()<.12)amb=q50(n*(.02+Math.random()*.03));return[Math.min(n-.05,l+amb),amb]},q50=v=>Math.round(v*20)/20,fu=v=>Math.round((+v||0)*1000).toLocaleString('en-US'),KD=4500,du=v=>(v<0?'−':'')+(Math.abs(v*KD)>=1e6?(Math.abs(v*KD)/1e6).toFixed(2)+'M':Math.abs(v*KD)>=1e3?Math.round(Math.abs(v*KD)/1e3)+'k':Math.round(Math.abs(v*KD))+''),sgd=v=>(v>=0?'+':'')+du(v),fortF=(q,D,A)=>{const b=q.b;if(!b||(!b.fo&&!b.wt))return 1;const base=b.fo?.3+(D&&D.t>=5?.1:0):.1;return 1+base*(A&&A.t>=3?.75:1)},fortL=q=>q.b&&q.b.fo?.25:q.b&&q.b.wt?.1:0;
-const TRN=[{n:'Plains',def:1,att:.02,c:1,col:[150,190,110]},{n:'Forest',def:1.2,att:.04,c:1,col:[60,120,70]},{n:'Hills',def:1.3,att:.04,c:1.3,col:[160,140,90]},{n:'Mountains',def:1.6,att:.08,c:2,col:[140,130,125]},{n:'Desert',def:1,att:.1,c:2,col:[225,200,130]},{n:'Jungle',def:1.3,att:.09,c:2,col:[30,110,60]},{n:'Tundra',def:1,att:.08,c:2,col:[200,215,225]}],
+const TRN=[{n:'Plains',def:1,att:.02,c:1,col:[150,190,110],sh:1.06},{n:'Forest',def:1.2,att:.04,c:1,col:[60,120,70],sh:.92},{n:'Hills',def:1.3,att:.04,c:1.3,col:[160,140,90],sh:.82},{n:'Mountains',def:1.6,att:.08,c:2,col:[140,130,125],sh:.68},{n:'Desert',def:1,att:.1,c:2,col:[225,200,130],sh:1.03},{n:'Jungle',def:1.3,att:.09,c:2,col:[30,110,60],sh:.86},{n:'Tundra',def:1,att:.08,c:2,col:[200,215,225],sh:.92}],
 MUS=new Set(['GR','OT','MM','AQ','TM','CR','GH','DL','BA','SO','MO','HF','ML','KN','ZY','HO','OM','YE','KT','BO','AD','KL','GU','MW','BG','BJ','AN','BR','DM','SH','TU','FZ','MB','NO','UZ','MH','KS','SD','LG','JB','ZI','KH','BU','SP','TE','TD','SL']);
 function _supplyMap(n){if(SUP[n.id])return SUP[n.id];const s=new Float32Array(P.length),R=3+(n.t>>1)+Math.floor(n.at/3),q=[];
  for(const p of P){let v=0;const o=p.o;if(o==n.id)v=p.c==n.id?1:Math.min(1,.5+(mi()-(p.cq||0))/24);else if(o&&(n.al[o]||(N[o]&&(N[o].ov==n.id||n.ov==o))))v=.6;if(v>0){s[p.id]=v;q.push(p.id)}}
@@ -874,7 +896,7 @@ const TUTB=[
 {t:'Disease and attrition',x:'Armies far from your land suffer attrition, and <b>Black Death</b> or <b>Smallpox</b> can ravage provinces and armies. Keep armies supplied, watch the supply overlay, and avoid plague-stricken regions.',n:1},
 {t:'End your first turn',x:'Close any panel and tap <b>▶ Next turn</b>. One turn is one month. Income arrives, armies move, other nations act, and events with choices may pop up.',c:()=>mi()>TUT.b.mi,h:'#nt'},
 {t:'Rounds',x:'The game counts rounds: one round is one month.',n:1},
-{t:'Paths to victory',x:'Win by controlling half of Europe, half of the Americas, 15% of world trade for 12 months, or the highest score in 1600. Tap <b>🏆 Paths to victory</b> to track progress.',n:1},
+{t:'Paths to victory',x:'Win by controlling half of Europe, half of the Americas, or 15% of world trade for 12 months. Tap <b>🏆 Paths to victory</b> to track progress.',n:1},
 {t:'You are ready',x:'That covers the essentials. Keep playing Granada: Castile will press on your borders, so secure friends with diplomacy and build an army. Tap <b>Finish</b> to continue on your own.',n:1}];
 
 let TUTS=TUTB;
@@ -895,7 +917,8 @@ const TUTA=[
 {t:'Allies and call to arms',x:'Count who will join <b>before</b> you declare. Allies and defensive pacts pull partners in, and your enemy’s friends may do the same. After declaring, use <b>Call to arms</b> to recruit enemies of your enemy; read their willingness (eager, likely, doubtful). Breaking a pact or refusing an ally costs reputation.',n:1},
 {t:'Win the peace',x:'Take what you can hold: provinces next to your border and with high development first. Demand vassalage only from nations far weaker than you. Peace brings a truce of about two years, so take enough in this war.',n:1},
 {t:'Tempo and reserves',x:'Strike when a rival is busy, exhausted or unpaid: AI nations notice the same about <b>you</b>. Keep a reserve of about 3 political capital and three months of upkeep in gold so any crisis can be answered.',n:1},
-{t:'Paths to victory',x:'Win by controlling half of Europe, half of the Americas, 15% of world trade for 12 months, or the highest score in 1600. Tap <b>🏆 Paths to victory</b> to track progress.',n:1},
+{t:'Paths to victory',x:'Win by controlling half of Europe, half of the Americas, or 15% of world trade for 12 months. Tap <b>🏆 Paths to victory</b> to track progress.',n:1},
+{t:'Trade dominance',x:'Trade dominance needs <b>15% of world trade for 12 months</b>. Build trade income, protect sea lanes, keep your trade index high, and watch the 🏆 panel. It is often safer than conquest.',n:1},
 {t:'Run a turn',x:'Press <b>▶ Next turn</b> and watch the events. Advanced play is a loop: read the board, prepare, strike, consolidate.',c:()=>mi()>TUT.b.mi,h:'#nt'},
 {t:'You are ready',x:'That covers the advanced toolkit. Keep playing the Ottomans, or tap <b>Finish</b> and start a normal game with any realm.',n:1}];
 function tutPos(){const d=$('tut');if(!d||!TUT||!TUT.on)return;const o=$('vt').style.display=='block';d.style.top=o?'auto':'calc(env(safe-area-inset-top,0px) + 62px)';d.style.bottom=o?'calc(env(safe-area-inset-bottom,0px) + 8px)':'auto';d.style.maxHeight=o?'30vh':'42vh'}
@@ -1531,22 +1554,21 @@ let ended=0,tr=0;
 const mine=l=>l.filter(p=>p.o==me.id).length,tot=()=>{let t=0;for(const n of Object.values(N))if(AL.has(n.id))t+=ec(n).t||0;return t};
 const _score=n=>{let v=0;for(const p of P)if(p.o==n.id)v+=1+(p.d||0);return v};
 const score=n=>{const k=n.id+':'+CACHE_REV;if(CACHE.score.has(k))return CACHE.score.get(k);const v=_score(n);CACHE.score.set(k,v);return v};
-function prog(){const eu=mine(EU),am=mine(AM),T_=tot(),sh=T_>0?(ec(me).t||0)/T_:0,sc=score(me);let best=0;for(const n of Object.values(N))if(n!=me&&AL.has(n.id))best=Math.max(best,score(n));
+function prog(){const eu=mine(EU),am=mine(AM),T_=tot(),sh=T_>0?(ec(me).t||0)/T_:0;
  return[{id:'europe',nm:'🏰 Control of Europe',cur:eu,goal:Math.floor(EU.length/2)+1,txt:eu+' / '+(Math.floor(EU.length/2)+1)+' provinces'},
  {id:'america',nm:'🌎 Control of the Americas',cur:am,goal:Math.floor(AM.length/2)+1,txt:am+' / '+(Math.floor(AM.length/2)+1)+' provinces'},
- {id:'trade',nm:'⚖️ Trade dominance',cur:sh*100,goal:15,txt:(sh*100).toFixed(1)+'% of world trade (need 15% for 12 months, '+Math.min(tr,12)+'/12)'},
- {id:'score',nm:'📜 Score lead in '+END_Y,cur:sc,goal:Math.max(1,best),txt:'your score '+Math.round(sc)+' vs best rival '+Math.round(best)+' · decided Jan '+END_Y}]}
+ {id:'trade',nm:'⚖️ Trade dominance',cur:sh*100,goal:15,txt:(sh*100).toFixed(1)+'% of world trade (need 15% for 12 months, '+Math.min(tr,12)+'/12)'}]}
 window.__vname=v=>({europe:'Europe is yours',america:'the Americas are yours',trade:'you dominate world trade',score:'you lead the world in '+END_Y,religious:'the holy cities are yours',military:'the world is yours'}[v]||v);
 window.__vic=()=>{if(ended)return null;const live=Object.values(N).filter(n=>AL.has(n.id)&&n!=me);if(!live.length)return fin('military');
  const p=prog();if(p[0].cur>=p[0].goal)return fin('europe');if(p[1].cur>=p[1].goal)return fin('america');tr=p[2].cur>=15?tr+1:0;if(tr>=12)return fin('trade');
- if(Y>=END_Y){if(p[3].cur>=p[3].goal)return fin('score');window.__end('outscored');return null}return null};
+ if(Y>=END_Y){window.__end('outscored');return null}return null};
 const fin=v=>{window.__end(v);return v};
 function exportReport(){const r={game:'Imperia 1492',result:ended,year:Y,month:M+1,nation:me.nm,provinces:P.filter(p=>p.o==me.id).length,gold:me.g,progress:prog().map(x=>({id:x.id,cur:x.cur,goal:x.goal})),at:new Date().toISOString()};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,1)],{type:'application/json'}));a.download='imperia_report_'+Y+'.json';document.body.appendChild(a);a.click();a.remove()}
 window.__end=v=>{if(ended)return;ended=v;try{autoSave()}catch(e){}try{localStorage.setItem('imp_last_end',JSON.stringify({v,y:Y,n:me&&me.nm}))}catch(e){}
  const win=!/defeat|outscored/.test(v),d=document.createElement('div');d.id='eg';
  d.innerHTML=`<div class="ec"><h3>${win?'🏆 Victory':v=='outscored'?'📜 Outscored':'💀 Your realm has fallen'}</h3><p>${win?'You won: '+window.__vname(v)+'.':v=='outscored'?'The age ended in '+END_Y+' and a rival holds the highest score.':'Your last state has been saved.'}</p><div class="vg"><button onclick="__exp()">⬇️ Export report</button>${win||v=='outscored'?'<button onclick="document.getElementById(\'eg\').remove()">▶ Keep playing</button>':''}<button onclick="location.reload()">🔄 New game</button></div></div>`;document.body.appendChild(d)};
 window.__exp=exportReport;
-function vicV(){vcur='x';$('vt').innerHTML='<h3>🏆 Paths to victory</h3>'+prog().map(x=>{const p=Math.max(0,Math.min(100,x.id=='score'?100*x.cur/(x.cur+x.goal):100*x.cur/x.goal));return`<div class="vs"><div class="vh"><b>${x.nm}</b><span>${p.toFixed(0)}%</span></div><div class="pb"><i style="width:${p}%"></i></div><div class="vn">${x.txt}</div></div>`}).join('')+'<button class="cl" onclick="vclose()">Close</button>';$('vt').style.display='block'}
+function vicV(){vcur='x';$('vt').innerHTML='<h3>🏆 Paths to victory</h3>'+prog().map(x=>{const p=Math.max(0,Math.min(100,100*x.cur/x.goal));return`<div class="vs"><div class="vh"><b>${x.nm}</b><span>${p.toFixed(0)}%</span></div><div class="pb"><i style="width:${p}%"></i></div><div class="vn">${x.txt}</div></div>`}).join('')+'<button class="cl" onclick="vclose()">Close</button>';$('vt').style.display='block'}
 window.vicV=vicV;
 // monthly systems
 function monthly(){try{
