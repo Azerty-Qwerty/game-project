@@ -141,6 +141,39 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-off
 <style id="ui5">#dk{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 76px);z-index:5}#dk button{width:44px;height:44px;padding:0;border-radius:50%;font-size:19px;background:var(--gl2,rgba(12,20,34,.55));border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #eg{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,14,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .pb{height:8px;border-radius:6px;background:rgba(255,255,255,.1);margin:6px 0;overflow:hidden}.pb i{display:block;height:100%;background:linear-gradient(90deg,#c9962a,#f2d36b);border-radius:6px;transition:width .4s}</style>
+
+<style id="adcss">
+/* ===== Launch-screen ad window ===== */
+.adw{width:min(460px,100%);margin:14px auto 0;box-sizing:border-box;position:relative;border-radius:12px;border:1px solid var(--ln);
+ background:linear-gradient(rgba(26,39,64,.55),rgba(18,28,46,.55));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 2px 6px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.06);padding:8px 12px 12px;min-height:92px;overflow:hidden}
+.adw[hidden]{display:none}
+.adw .adl{display:flex;justify-content:space-between;align-items:center;font:500 10.5px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--mut);opacity:.8;margin-bottom:7px;letter-spacing:.02em}
+.adw .adl button{all:unset;cursor:pointer;opacity:.7;padding:2px 4px;border-radius:6px;font-size:10.5px}
+.adw .adl button:hover,.adw .adl button:focus-visible{opacity:1;outline:1px solid var(--ln)}
+.adw .ads{position:relative;min-height:54px}
+.adw .adc{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .6s ease}
+.adw .adc.on{opacity:1;pointer-events:auto;position:relative}
+.adw .adc:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:10px}
+.adw .adi{flex:0 0 54px;height:54px;border-radius:10px;display:grid;place-items:center;font-size:26px;overflow:hidden;
+ background:radial-gradient(circle at 30% 20%,rgba(232,194,90,.28),rgba(40,70,125,.35));border:1px solid var(--ln)}
+.adw .adi img{width:100%;height:100%;object-fit:cover;display:block}
+.adw .adt{flex:1 1 auto;min-width:0;text-align:left}
+.adw .adt b{display:block;font:700 14px Georgia,serif;color:var(--tx);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adw .adt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--mut);margin-top:2px}
+.adw .adg{flex:0 0 auto;font:600 12px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ac);border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);border-radius:999px;padding:6px 12px;white-space:nowrap;transition:background .2s}
+.adw .adc:hover .adg{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.adw .add{display:flex;justify-content:center;gap:5px;margin-top:9px}
+.adw .add i{width:5px;height:5px;border-radius:50%;background:var(--mut);opacity:.35;transition:opacity .3s,background .3s}
+.adw .add i.on{opacity:1;background:var(--ac)}
+:root[data-theme="light"] .adw{background:linear-gradient(rgba(255,255,255,.7),rgba(244,238,224,.7));border-color:#d6cdb6;box-shadow:0 2px 8px rgba(80,60,0,.12),inset 0 1px 0 rgba(255,255,255,.8)}
+:root[data-theme="light"] .adw .adt b{color:#1c2433}
+:root[data-theme="light"] .adw .adt span,:root[data-theme="light"] .adw .adl{color:#55627a}
+:root[data-theme="light"] .adw .adi{border-color:#d6cdb6;background:radial-gradient(circle at 30% 20%,rgba(184,134,11,.28),rgba(120,150,200,.25))}
+:root[data-theme="light"] .adw .adg{color:#7a5200;border-color:rgba(122,82,0,.45)}
+@media(orientation:landscape) and (max-height:520px){.adw{width:min(780px,96vw)}}
+@media(prefers-reduced-motion:reduce){.adw .adc{transition:none}}
+</style>
 </head><body>
 <canvas id="gl"></canvas><div id="tp"></div><div id="nc"></div><canvas id="c"></canvas><div id="vg"></div>
 <div id="ph"><div id="inf"></div><div id="ac"></div><div id="bar"><div id="bt"><button id="bm" onclick="mv()"></button><button id="bmil" onclick="mil()"><i>⚔️</i><span>Military</span></button><button id="bw" onclick="pv()"></button><button id="bx" onclick="tx()"></button><button id="bmm" onclick="mmode()"></button></div><button id="nt" onclick="nxt()"><span>▶</span><small>Next turn</small></button></div></div>
@@ -955,7 +988,32 @@ function tutNext(){if(!TUT||!TUT.on)return;TUT.i++;TUT.d=0;if(TUT.i>=TUTS.length
 function tutSkip(done){if(TUT)TUT.on=0;tutShow();T(done?'Tutorial finished. Good luck!':'Tutorial closed')}
 function startTut(adv){LAUNCH=1;TUTS=adv?TUTA:TUTB;TUT={on:1,i:0,d:0,adv:!!adv};st(adv?'OT':'GR');TUT.b=tutBase();tutShow()}
 function pickMode(m){LAUNCH=1;if(m=='t')startTut(0);else if(m=='a')startTut(1);else menu()}
-function launchHTML(){return`<div class="lc"><h2>Imperia 1492</h2><p>Choose how you want to play.</p><div class="va vg">${abt('🎓 Tutorial','pickMode(\'t\')','Guided first steps as Granada: map, resources, diplomacy, army, policies and ending a turn. About 5 minutes.')}${abt('🧠 Advanced tutorial','pickMode(\'a\')','Techniques for experienced players as the Ottomans: odds, ultimatums, army choice, forts, supply, credit, alliances and peace deals. About 8 minutes.')}${abt('⚔️ Normal game','pickMode(\'n\')','Choose any Muslim realm and play freely from 1 January 1492.')}${abt('📂 Load game','loadGameMenu()','Load a previously saved game from this browser. Saves stay on this device.')}</div><div class="vn" style="margin-top:14px;opacity:.75;font-size:12px;text-align:center">This game runs entirely in your browser. Nothing is uploaded and no personal data is collected.</div></div>`}
+
+/* ===== Launch-screen ad window =====
+   Configure by setting window.IMPERIA_ADS before the game loads, e.g.
+   window.IMPERIA_ADS=[{icon:'🏺',img:'',title:'...',text:'...',cta:'Learn more',url:'https://...'}];
+   Set window.IMPERIA_ADS=[] to hide the window. To use an ad network instead, define
+   window.IMPERIA_AD_RENDER=function(slotEl){...} and it will fill the slot element. */
+const AD_DEFAULT=[
+ {icon:'🏺',title:'Your message here',text:'A short, tasteful sponsor line that fits the game. Two lines at most.',cta:'Learn more',url:'https://example.com'},
+ {icon:'🧭',title:'Sponsor this screen',text:'Reach strategy and history fans the moment they start a campaign.',cta:'Get in touch',url:'https://example.com'}
+];
+let AD_T=null;
+function adHTML(){const L=(window.IMPERIA_ADS!==undefined?window.IMPERIA_ADS:AD_DEFAULT);
+ if(!Array.isArray(L)||(!L.length&&!window.IMPERIA_AD_RENDER))return'';
+ setTimeout(adInit,0);
+ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const safe=u=>/^https?:\/\//i.test(u||'')?u:'#';
+ if(window.IMPERIA_AD_RENDER&&!L.length)return`<div class="adw" id="adw" role="complementary" aria-label="Sponsored"><div class="adl"><span>Sponsored</span></div><div class="ads" id="adslot"></div></div>`;
+ return`<div class="adw" id="adw" role="complementary" aria-label="Sponsored"><div class="adl"><span>Sponsored</span><button type="button" id="adx" aria-label="Hide ad">Hide</button></div><div class="ads">${L.map((a,i)=>`<a class="adc${i?'':' on'}" href="${esc(safe(a.url))}" target="_blank" rel="noopener noreferrer sponsored" ${i?'tabindex="-1" aria-hidden="true"':''}><span class="adi">${a.img?`<img src="${esc(a.img)}" alt="">`:esc(a.icon||'⭐')}</span><span class="adt"><b>${esc(a.title)}</b><span>${esc(a.text)}</span></span><span class="adg">${esc(a.cta||'Learn more')}</span></a>`).join('')}</div>${L.length>1?`<div class="add">${L.map((a,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>`}
+function adInit(){clearInterval(AD_T);const w=document.getElementById('adw');if(!w)return;const x=document.getElementById('adx');if(x)x.addEventListener('click',adHide);
+ const slot=document.getElementById('adslot');if(slot&&window.IMPERIA_AD_RENDER){try{window.IMPERIA_AD_RENDER(slot)}catch(e){w.hidden=true}return}
+ const cs=[...w.querySelectorAll('.adc')],ds=[...w.querySelectorAll('.add i')];if(cs.length<2)return;let k=0;
+ AD_T=setInterval(()=>{if(!document.getElementById('adw')){clearInterval(AD_T);return}if(w.matches(':hover')||w.contains(document.activeElement))return;
+  cs[k].classList.remove('on');cs[k].tabIndex=-1;cs[k].setAttribute('aria-hidden','true');if(ds[k])ds[k].classList.remove('on');
+  k=(k+1)%cs.length;cs[k].classList.add('on');cs[k].tabIndex=0;cs[k].removeAttribute('aria-hidden');if(ds[k])ds[k].classList.add('on')},7000)}
+function adHide(){clearInterval(AD_T);const w=document.getElementById('adw');if(w)w.hidden=true}
+function launchHTML(){return`<div class="lc"><h2>Imperia 1492</h2><p>Choose how you want to play.</p><div class="va vg">${abt('🎓 Tutorial','pickMode(\'t\')','Guided first steps as Granada: map, resources, diplomacy, army, policies and ending a turn. About 5 minutes.')}${abt('🧠 Advanced tutorial','pickMode(\'a\')','Techniques for experienced players as the Ottomans: odds, ultimatums, army choice, forts, supply, credit, alliances and peace deals. About 8 minutes.')}${abt('⚔️ Normal game','pickMode(\'n\')','Choose any Muslim realm and play freely from 1 January 1492.')}${abt('📂 Load game','loadGameMenu()','Load a previously saved game from this browser. Saves stay on this device.')}</div>${adHTML()}<div class="vn" style="margin-top:14px;opacity:.75;font-size:12px;text-align:center">This game runs entirely in your browser. Nothing is uploaded and no personal data is collected.</div></div>`}
 setInterval(()=>{if(TUT&&TUT.on)tutPos();if(!TUT||!TUT.on||TUT.d||!me)return;const q=TUTS[TUT.i];if(!q||!q.c)return;let ok=0;try{ok=q.c()}catch(e){}if(ok){TUT.d=1;const k=TUT.i,b=document.querySelector('#tut .pr');if(b)b.textContent='✓ Done, next ▶';setTimeout(()=>{if(TUT.on&&TUT.i==k)tutNext()},900)}},400);
 
 const MML=[['🗺️','Political'],['⛰️','Terrain'],['📦','Supply']];function mmL(){$('bmm').innerHTML=`<i>${MML[mm][0]}</i><span>${MML[mm][1]}</span>`}mmL();
